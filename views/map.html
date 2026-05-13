@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Navigation & Discovery | AI Smart Trip Planner</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+    <style>
+        .map-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            height: calc(100vh - 4rem);
+            margin: 2rem;
+            gap: 2rem;
+        }
+        #map {
+            height: 100%;
+            border-radius: 1.5rem;
+            background: #e5e7eb;
+        }
+        .sidebar-results {
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .place-item {
+            padding: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .place-item:hover {
+            background: rgba(79, 70, 229, 0.1);
+        }
+        .weather-card {
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .legend {
+            position: absolute;
+            bottom: 2rem;
+            left: 2rem;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 1rem;
+            border-radius: 1rem;
+            color: white;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .legend-item { display: flex; align-items: center; gap: 0.8rem; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+
+        @media (max-width: 1024px) {
+            .map-container { grid-template-columns: 1fr; }
+            #map { height: 400px; }
+            .legend { bottom: auto; top: 2rem; left: auto; right: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    
+    <nav class="sidebar glass">
+        <a href="/" class="sidebar-link" title="Home"><i class="fas fa-home"></i></a>
+        <a href="/dashboard" class="sidebar-link" title="Dashboard"><i class="fas fa-th-large"></i></a>
+        <a href="/map" class="sidebar-link active" title="Map"><i class="fas fa-map-marked-alt"></i></a>
+        <a href="/hotels" class="sidebar-link" title="Hotels"><i class="fas fa-hotel"></i></a>
+        <a href="/guides" class="sidebar-link" title="Guides"><i class="fas fa-user-tie"></i></a>
+        <a href="/budget-planner" class="sidebar-link" title="Budget"><i class="fas fa-wallet"></i></a>
+    </nav>
+
+    <div class="map-container">
+        <div class="sidebar-results glass">
+            <div id="weather-info" class="weather-card glass" style="display: none;">
+                <div>
+                    <h4 id="weather-city">City</h4>
+                    <p id="weather-desc" style="font-size: 0.8rem; opacity: 0.7;">Condition</p>
+                </div>
+                <h2 id="weather-temp">--°C</h2>
+            </div>
+
+            <!-- Route Planner Section -->
+            <div class="route-planner glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h4 style="margin-bottom: 1rem;"><i class="fas fa-route"></i> Route Planner</h4>
+                <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                    <div class="input-group">
+                        <label style="font-size: 0.7rem; opacity: 0.7;">From (Start Location)</label>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <input type="text" id="origin-input" placeholder="Enter starting point" class="glass" style="flex: 1; padding: 0.6rem; border: none; border-radius: 0.5rem;">
+                            <button id="loc-btn" class="glass" title="Use my location" style="padding: 0.6rem; border: none; border-radius: 0.5rem; cursor: pointer; background: rgba(255,255,255,0.1); color: white;">
+                                <i class="fas fa-location-arrow"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label style="font-size: 0.7rem; opacity: 0.7;">To (Destination)</label>
+                        <input type="text" id="destination-input-map" placeholder="Enter destination" class="glass" style="width: 100%; padding: 0.6rem; border: none; border-radius: 0.5rem;">
+                    </div>
+                    <div class="input-group">
+                        <label style="font-size: 0.7rem; opacity: 0.7;">Travel By</label>
+                        <select id="vehicle-select" class="glass" style="width: 100%; padding: 0.6rem; border: none; border-radius: 0.5rem; background: rgba(255,255,255,0.2);">
+                            <option value="CYCLE">Cycle (₹2/km)</option>
+                            <option value="BIKE">Bike (₹5/km)</option>
+                            <option value="AUTO">Auto Rickshaw (₹12/km)</option>
+                            <option value="BUS">Bus (₹3/km)</option>
+                            <option value="CAR">Car (₹18/km)</option>
+                        </select>
+                    </div>
+                    <button id="calculate-btn" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">
+                        Get Route & Price
+                    </button>
+                </div>
+
+                <!-- Translator Tool -->
+            <div class="glass" style="margin-top: 1rem; padding: 1.2rem;">
+                <h4 style="margin-bottom: 0.8rem; font-size: 0.9rem;"><i class="fas fa-language" style="color: var(--primary);"></i> AI Regional Translator</h4>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <select id="target-lang" class="glass" style="flex: 1; padding: 0.4rem; font-size: 0.75rem; border: none; outline: none;">
+                        <option value="kn">Kannada (Regional)</option>
+                        <option value="hi">Hindi</option>
+                        <option value="ta">Tamil</option>
+                    </select>
+                    <button class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.7rem;" onclick="translateNow()">Translate</button>
+                </div>
+                <div style="position: relative;">
+                    <input type="text" id="trans-input" class="glass" placeholder="Type or speak..." style="width: 100%; padding: 0.6rem; padding-right: 2.5rem; font-size: 0.8rem; border: none;">
+                    <button onclick="startVoiceTrans()" style="position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--primary); cursor: pointer;">
+                        <i class="fas fa-microphone"></i>
+                    </button>
+                </div>
+                <div id="trans-result" style="margin-top: 0.8rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); min-height: 1.2rem;"></div>
+            </div>
+
+            <!-- Emergency Card -->
+            <div class="glass" style="margin-top: 1rem; padding: 1rem; background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.2);">
+                <h4 style="color: #ef4444; font-size: 0.85rem; margin-bottom: 0.5rem;"><i class="fas fa-phone-alt"></i> Regional Emergency</h4>
+                <div style="display: flex; justify-content: space-between; font-size: 0.75rem;">
+                    <span>Police: <b>100 / 112</b></span>
+                    <span>Ambulance: <b>108</b></span>
+                </div>
+            </div>
+
+                <div id="route-details" style="margin-top: 1.5rem; display: none; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Distance:</span>
+                        <span id="dist-val" style="font-weight: 600;">--</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span>Time:</span>
+                        <span id="time-val" style="font-weight: 600;">--</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: var(--accent); color: white; padding: 0.8rem; border-radius: 0.5rem; margin-top: 1rem;">
+                        <span style="font-size: 0.8rem;">Est. Cost:</span>
+                        <span id="cost-val" style="font-size: 1.2rem; font-weight: 700;">₹ 0</span>
+                    </div>
+                    <button id="book-vehicle-btn" class="btn glass" style="width: 100%; margin-top: 1rem; border: 1px solid var(--accent); color: var(--accent); font-weight: 600;">
+                        <i class="fas fa-check-circle"></i> Confirm & Book Vehicle
+                    </button>
+                    <a id="google-maps-route-link" target="_blank" class="btn glass" style="width: 100%; margin-top: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none; color: white; background: rgba(66, 133, 244, 0.2); border: 1px solid #4285F4;">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/3/39/Google_Maps_icon_%282015-2020%29.svg" style="width: 15px;"> Open in Google Maps App
+                    </a>
+                </div>
+            </div>
+
+            <h3>Tourist Attractions</h3>
+            <div id="places-list">
+                <p style="opacity: 0.6;">Searching for best places...</p>
+            </div>
+        </div>
+
+        <div id="map" class="glass" style="position: relative;">
+            <!-- Map container -->
+            <div class="legend">
+                <div class="legend-item"><span class="dot" style="background: #4f46e5;"></span> Tourist Attractions</div>
+                <div class="legend-item"><span class="dot" style="background: #ef4444;"></span> Hotels & Stays</div>
+                <div class="legend-item"><span class="dot" style="background: #10b981;"></span> Bus Stands & Transport</div>
+                <div class="legend-item"><span class="dot" style="background: #8b5cf6;"></span> Key City Areas</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Translation Widget -->
+    <div class="glass" style="position: fixed; bottom: 2rem; right: 2rem; width: 300px; padding: 1.5rem; z-index: 1000;">
+        <h4 style="margin-bottom: 1rem;"><i class="fas fa-language"></i> Voice Translator</h4>
+        <select id="lang-select" class="glass" style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: none; outline: none; background: rgba(255,255,255,0.5);">
+            <option value="hi-IN">Hindi</option>
+            <option value="kn-IN">Kannada</option>
+            <option value="ta-IN">Tamil</option>
+            <option value="te-IN">Telugu</option>
+            <option value="fr-FR">French</option>
+        </select>
+        <button id="translate-btn" class="btn btn-primary" style="width: 100%;">
+            <i class="fas fa-microphone"></i> Speak & Translate
+        </button>
+        <div id="translation-result" style="margin-top: 1rem; font-size: 0.9rem; display: none;">
+            <p style="opacity: 0.7; font-size: 0.7rem;">Translated:</p>
+            <p id="translated-text" style="font-weight: 500;"></p>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const city = urlParams.get('city') || 'Bangalore';
+        let googleMap, directionsService, directionsRenderer;
+        let leafletMap;
+        let isGoogleEnabled = false;
+        let routingControl;
+
+        async function geocode(address) {
+            // Try Nominatim first
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`);
+                const data = await res.json();
+                if (data && data.length > 0) {
+                    return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+                }
+            } catch (e) { }
+
+            // Fallback to Photon
+            try {
+                const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(address)}&limit=1`);
+                const data = await res.json();
+                if (data.features && data.features.length > 0) {
+                    const coords = data.features[0].geometry.coordinates;
+                    return { lat: coords[1], lng: coords[0] };
+                }
+            } catch (e) { }
+            return null;
+        }
+
+        const vehicleRates = {
+            'CYCLE': 2,
+            'BIKE': 5,
+            'AUTO': 12,
+            'BUS': 3,
+            'CAR': 18
+        };
+
+        const famousLandmarks = [
+            { name: "Taj Mahal", city: "Agra", coords: { lat: 27.1751, lng: 78.0421 }, desc: "Symbol of Love" },
+            { name: "Hawa Mahal", city: "Jaipur", coords: { lat: 26.9239, lng: 75.8267 }, desc: "Palace of Winds" },
+            { name: "India Gate", city: "Delhi", coords: { lat: 28.6129, lng: 77.2295 }, desc: "War Memorial" },
+            { name: "Gateway of India", city: "Mumbai", coords: { lat: 18.9220, lng: 72.8347 }, desc: "Iconic Archway" },
+            { name: "Mysore Palace", city: "Mysore", coords: { lat: 12.3052, lng: 76.6552 }, desc: "Royal Residence" },
+            { name: "Lalbagh", city: "Bangalore", coords: { lat: 12.9507, lng: 77.5848 }, desc: "Botanical Garden" },
+            { name: "Vidhana Soudha", city: "Bangalore", coords: { lat: 12.9796, lng: 77.5906 }, desc: "Legislative Building" },
+            { name: "Cubbon Park", city: "Bangalore", coords: { lat: 12.9779, lng: 77.5952 }, desc: "Lush Green Park" },
+            { name: "DD Hills", city: "Tumkur", coords: { lat: 13.3761, lng: 77.2131 }, desc: "Hill Station & Temples" },
+            { name: "Mandaragiri Hill", city: "Tumkur", coords: { lat: 13.2505, lng: 77.1691 }, desc: "Peacock Temple" },
+            { name: "Siddaganga Mutt", city: "Tumkur", coords: { lat: 13.3183, lng: 77.1264 }, desc: "Spiritual Center" },
+            { name: "Namada Chilume", city: "Tumkur", coords: { lat: 13.3642, lng: 77.1906 }, desc: "Natural Spring" }
+        ];
+
+        async function init() {
+            try {
+                const configRes = await fetch('/api/v1/config');
+                const config = await configRes.json();
+                
+                if (config.googleMapsApiKey && config.googleMapsApiKey !== 'YOUR_GOOGLE_MAPS_API_KEY') {
+                    isGoogleEnabled = true;
+                    loadGoogleMaps(config.googleMapsApiKey);
+                } else {
+                    console.log("Google Maps API Key is missing. Falling back to Leaflet.");
+                    loadLeafletMap();
+                }
+            } catch (err) {
+                console.error("Failed to load config", err);
+                loadLeafletMap();
+            }
+
+            loadWeather();
+            loadPlaces();
+            loadHotelMarkers();
+        }
+
+        function loadGoogleMaps(apiKey) {
+            const script = document.createElement('script');
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&callback=initMap`;
+            script.async = true;
+            script.defer = true;
+            document.head.appendChild(script);
+        }
+
+        window.initMap = async function() {
+            directionsService = new google.maps.DirectionsService();
+            directionsRenderer = new google.maps.DirectionsRenderer();
+            
+            const geocoder = new google.maps.Geocoder();
+            geocoder.geocode({ address: city }, (results, status) => {
+                const center = (status === 'OK') ? results[0].geometry.location : { lat: 12.9716, lng: 77.5946 };
+                
+                googleMap = new google.maps.Map(document.getElementById('map'), {
+                    zoom: 13,
+                    center: center,
+                    styles: [
+                        { "featureType": "all", "elementType": "labels.text.fill", "stylers": [{ "color": "#ffffff" }] },
+                        { "featureType": "all", "elementType": "labels.text.stroke", "stylers": [{ "color": "#000000" }, { "lightness": 13 }] },
+                        { "featureType": "water", "elementType": "all", "stylers": [{ "color": "#1e3a5f" }] },
+                        { "featureType": "landscape", "elementType": "all", "stylers": [{ "color": "#111827" }] }
+                    ],
+                    mapTypeId: 'terrain'
+                });
+
+                directionsRenderer.setMap(googleMap);
+                
+                new google.maps.Marker({
+                    position: center,
+                    map: googleMap,
+                    title: city,
+                    animation: google.maps.Animation.DROP
+                });
+
+                initAutocomplete();
+                loadPlaceMarkers();
+                loadFamousLandmarks();
+            });
+        };
+
+        async function loadLeafletMap() {
+            let lat = 12.9716;
+            let lon = 77.5946;
+            
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${city}`);
+                const data = await res.json();
+                if (data && data.length > 0) {
+                    lat = parseFloat(data[0].lat);
+                    lon = parseFloat(data[0].lon);
+                }
+            } catch (e) {}
+
+            leafletMap = L.map('map').setView([lat, lon], 13);
+            
+            const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri Satellite'
+            });
+            const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenStreetMap'
+            });
+
+            satellite.addTo(leafletMap);
+            L.control.layers({ "Satellite (Realistic)": satellite, "Standard Street": osm }).addTo(leafletMap);
+
+            L.marker([lat, lon]).addTo(leafletMap).bindPopup(`<b>${city}</b>`).openPopup();
+            
+            famousLandmarks.forEach(land => {
+                L.marker([land.coords.lat, land.coords.lng], {
+                    icon: L.divIcon({ className: 'custom-div-icon', html: "<div style='background-color:yellow;width:12px;height:12px;border-radius:50%;border:2px solid black;'></div>", iconSize: [12, 12] })
+                }).addTo(leafletMap).bindPopup(`<b>${land.name}</b><br>${land.desc}<br><button class="btn btn-primary" style="padding:2px 5px;font-size:10px;margin-top:5px;" onclick="setDest('${land.name}')">Set as Destination</button>`);
+            });
+
+            document.getElementById('origin-input').value = city;
+            loadPlaceMarkers();
+        }
+
+        function loadFamousLandmarks() {
+            if (!isGoogleEnabled) return;
+            famousLandmarks.forEach(land => {
+                const marker = new google.maps.Marker({
+                    position: land.coords,
+                    map: googleMap,
+                    title: land.name,
+                    icon: 'http://maps.google.com/mapfiles/ms/icons/yellow-dot.png'
+                });
+
+                const infoWindow = new google.maps.InfoWindow({
+                    content: `<div style="color:black;"><strong>${land.name}</strong><br>${land.desc}<br><button class="btn btn-primary" style="padding:0.2rem 0.5rem;font-size:0.7rem;margin-top:0.5rem;" onclick="setDest('${land.name}')">Set as Destination</button></div>`
+                });
+
+                marker.addListener('click', () => infoWindow.open(googleMap, marker));
+            });
+        }
+
+        window.setDest = (name) => {
+            document.getElementById('destination-input-map').value = name;
+            window.showToast(`Destination set to ${name}`);
+        };
+
+        function initAutocomplete() {
+            const originInput = document.getElementById('origin-input');
+            const destInput = document.getElementById('destination-input-map');
+            
+            new google.maps.places.Autocomplete(originInput);
+            new google.maps.places.Autocomplete(destInput);
+            
+            if (city) originInput.value = city;
+        }
+
+        async function loadPlaceMarkers() {
+            try {
+                const res = await fetch(`/api/v1/admin/places`);
+                const data = await res.json();
+                if (data.success) {
+                    data.data.filter(p => p.city.toLowerCase() === city.toLowerCase()).forEach(place => {
+                        let mLat, mLng, color;
+                        
+                        if (place.lat && place.lng) {
+                            mLat = place.lat;
+                            mLng = place.lng;
+                        } else {
+                            mLat = (isGoogleEnabled ? googleMap.getCenter().lat() : leafletMap.getCenter().lat) + (Math.random() - 0.5) * 0.02;
+                            mLng = (isGoogleEnabled ? googleMap.getCenter().lng() : leafletMap.getCenter().lng) + (Math.random() - 0.5) * 0.02;
+                        }
+
+                        // Determine color based on category
+                        const cat = (place.category || '').toLowerCase();
+                        if (cat === 'transport') color = '#10b981'; // Green
+                        else if (cat === 'area') color = '#8b5cf6'; // Purple
+                        else color = '#4f46e5'; // Blue (Default)
+                        
+                        if (isGoogleEnabled) {
+                            const marker = new google.maps.Marker({
+                                position: { lat: mLat, lng: mLng },
+                                map: googleMap,
+                                title: place.name,
+                                icon: {
+                                    path: google.maps.SymbolPath.CIRCLE,
+                                    fillColor: color,
+                                    fillOpacity: 1,
+                                    strokeWeight: 2,
+                                    strokeColor: 'white',
+                                    scale: 8
+                                }
+                            });
+                            const infoWindow = new google.maps.InfoWindow({
+                                content: `<div style="color:black;"><strong>${place.name}</strong><p style="font-size:0.8rem;">${place.description}</p><span style="font-size:0.7rem; color:${color}; font-weight:bold;">${place.category || 'Attraction'}</span></div>`
+                            });
+                            marker.addListener('click', () => infoWindow.open(googleMap, marker));
+                        } else {
+                            const markerIcon = L.divIcon({
+                                className: 'custom-div-icon',
+                                html: `<div style='background-color:${color};width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow: 0 0 5px rgba(0,0,0,0.3);'></div>`,
+                                iconSize: [14, 14],
+                                iconAnchor: [7, 7]
+                            });
+                            L.marker([mLat, mLng], { icon: markerIcon }).addTo(leafletMap)
+                                .bindPopup(`<b>${place.name}</b><br><small>${place.category || 'Tourist Place'}</small><p style="margin-top:5px;font-size:0.8rem;">${place.description}</p>`);
+                        }
+                    });
+                }
+            } catch (err) {}
+        }
+
+        async function loadHotelMarkers() {
+            try {
+                const res = await fetch(`/api/v1/admin/rooms`);
+                const data = await res.json();
+                if (data.success) {
+                    data.data.filter(h => h.city.toLowerCase() === city.toLowerCase()).forEach(hotel => {
+                        if (!hotel.lat || !hotel.lng) return;
+                        
+                        const color = '#ef4444'; // Red for Hotels
+                        
+                        if (isGoogleEnabled) {
+                            const marker = new google.maps.Marker({
+                                position: { lat: hotel.lat, lng: hotel.lng },
+                                map: googleMap,
+                                title: hotel.hotelName,
+                                icon: {
+                                    path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+                                    fillColor: color,
+                                    fillOpacity: 1,
+                                    strokeWeight: 1,
+                                    strokeColor: 'white',
+                                    scale: 1.5,
+                                    anchor: new google.maps.Point(12, 22)
+                                }
+                            });
+                            const infoWindow = new google.maps.InfoWindow({
+                                content: `<div style="color:black;"><strong>${hotel.hotelName}</strong><br>₹${hotel.pricePerNight}/night<br><small>${hotel.type} Room</small></div>`
+                            });
+                            marker.addListener('click', () => infoWindow.open(googleMap, marker));
+                        } else {
+                            const hotelIcon = L.divIcon({
+                                className: 'hotel-icon',
+                                html: `<div style='background-color:${color};width:16px;height:16px;border-radius:3px;border:2px solid white;display:flex;align-items:center;justify-content:center;color:white;font-size:10px;'><i class='fas fa-hotel'></i></div>`,
+                                iconSize: [16, 16]
+                            });
+                            L.marker([hotel.lat, hotel.lng], { icon: hotelIcon }).addTo(leafletMap)
+                                .bindPopup(`<b>${hotel.hotelName}</b><br>₹${hotel.pricePerNight}/night<br>${hotel.type} Room`);
+                        }
+                    });
+                }
+            } catch (err) {}
+        }
+
+        document.getElementById('loc-btn').onclick = () => {
+            if (navigator.geolocation) {
+                document.getElementById('loc-btn').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    
+                    if (isGoogleEnabled) {
+                        const geocoder = new google.maps.Geocoder();
+                        geocoder.geocode({ location: { lat, lng } }, (results, status) => {
+                            if (status === "OK" && results[0]) {
+                                document.getElementById('origin-input').value = results[0].formatted_address;
+                                window.showToast("Location detected!");
+                            }
+                        });
+                    } else {
+                        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                            .then(r => r.json())
+                            .then(data => {
+                                document.getElementById('origin-input').value = data.display_name;
+                                window.showToast("Location detected!");
+                            });
+                    }
+                    document.getElementById('loc-btn').innerHTML = '<i class="fas fa-location-arrow"></i>';
+                }, () => {
+                    window.showToast("Could not get location", "error");
+                    document.getElementById('loc-btn').innerHTML = '<i class="fas fa-location-arrow"></i>';
+                });
+            }
+        };
+
+        document.getElementById('calculate-btn').onclick = async function() {
+            let origin = document.getElementById('origin-input').value;
+            let destination = document.getElementById('destination-input-map').value;
+
+            if (!origin || !destination) {
+                window.showToast("Please enter both origin and destination", "error");
+                return;
+            }
+
+            // Hardcode specific coordinates for common queries to ensure precision
+            const knownCoords = {
+                'bangalore': { lat: 12.9774, lng: 77.5729 }, // Majestic Hub
+                'benglore': { lat: 12.9774, lng: 77.5729 },
+                'tumkur': { lat: 13.3341, lng: 77.1064 }, // KSRTC Hub
+                'vidhana soudha': { lat: 12.9796, lng: 77.5906 },
+                'lalbagh': { lat: 12.9507, lng: 77.5848 },
+                'dd hills': { lat: 13.3761, lng: 77.2131 },
+                'mandaragiri': { lat: 13.2505, lng: 77.1691 },
+                'siddaganga': { lat: 13.3183, lng: 77.1264 }
+            };
+
+            const getCoord = async (input) => {
+                const lowInput = input.toLowerCase().trim();
+                for (const key in knownCoords) {
+                    if (lowInput.includes(key)) return knownCoords[key];
+                }
+                return await geocode(input);
+            };
+
+            if (isGoogleEnabled) {
+                const request = { 
+                    origin, 
+                    destination, 
+                    travelMode: google.maps.TravelMode.DRIVING 
+                };
+                directionsService.route(request, (result, status) => {
+                    if (status === 'OK') {
+                        directionsRenderer.setDirections(result);
+                        const route = result.routes[0].legs[0];
+                        updateUI(route.distance.value / 1000, route.distance.text, route.duration.text, origin, destination);
+                    } else {
+                        window.showToast("Google Directions failed. Trying fallback...", "warning");
+                        // Fallback to Leaflet routing if Google fails
+                        calculateLeafletRoute(origin, destination);
+                    }
+                });
+            } else {
+                calculateLeafletRoute(origin, destination);
+            }
+        };
+
+        async function calculateLeafletRoute(origin, destination) {
+            window.showToast("Fetching best route...", "success");
+            if (routingControl) leafletMap.removeControl(routingControl);
+
+            // Re-fetch coords for fallback if needed
+            const knownCoords = {
+                'bangalore': { lat: 12.9716, lng: 77.5946 },
+                'benglore': { lat: 12.9716, lng: 77.5946 },
+                'tumkur': { lat: 13.3392, lng: 77.1140 },
+                'vidhana soudha': { lat: 12.9796, lng: 77.5906 },
+                'lalbagh': { lat: 12.9507, lng: 77.5848 },
+                'dd hills': { lat: 13.3761, lng: 77.2131 },
+                'mandaragiri': { lat: 13.2505, lng: 77.1691 },
+                'siddaganga': { lat: 13.3183, lng: 77.1264 }
+            };
+
+            const getCoordInner = async (input) => {
+                const lowInput = input.toLowerCase().trim();
+                for (const key in knownCoords) {
+                    if (lowInput.includes(key)) return knownCoords[key];
+                }
+                return await geocode(input);
+            };
+
+            const startCoords = await getCoordInner(origin);
+            const endCoords = await getCoordInner(destination);
+
+            if (!startCoords || !endCoords) {
+                window.showToast("Could not find locations. Please be more specific.", "error");
+                return;
+            }
+
+            routingControl = L.Routing.control({
+                waypoints: [
+                    L.latLng(startCoords.lat, startCoords.lng),
+                    L.latLng(endCoords.lat, endCoords.lng)
+                ],
+                lineOptions: {
+                    styles: [{ color: '#4f46e5', opacity: 0.8, weight: 6 }]
+                },
+                routeWhileDragging: false,
+                show: false,
+                createMarker: function() { return null; }
+            }).addTo(leafletMap);
+
+            routingControl.on('routesfound', function(e) {
+                const routes = e.routes;
+                const summary = routes[0].summary;
+                const distKm = summary.totalDistance / 1000;
+                const timeMins = Math.round(summary.totalTime / 60);
+                
+                // Store instructions for UI
+                window.lastRouteInstructions = routes[0].instructions.map(i => i.text);
+                
+                updateUI(distKm, `${distKm.toFixed(1)} km`, `${timeMins} mins`, origin, destination);
+                
+                // Update Google Maps Link with specific coords for better accuracy
+                const gMapsLink = `https://www.google.com/maps/dir/?api=1&origin=${startCoords.lat},${startCoords.lng}&destination=${endCoords.lat},${endCoords.lng}`;
+                document.getElementById('google-maps-route-link').href = gMapsLink;
+            });
+
+            routingControl.on('routingerror', function(err) {
+                console.error("Routing error:", err);
+                window.showToast("Error finding route. Please try again.", "error");
+            });
+        }
+
+        function updateUI(distKm, distText, durationText, origin, destination) {
+            const vehicle = document.getElementById('vehicle-select').value;
+            const pricePerKm = vehicleRates[vehicle];
+            const totalCost = Math.round(distKm * pricePerKm);
+
+            document.getElementById('route-details').style.display = 'block';
+            document.getElementById('dist-val').innerHTML = `${distText} <span style="font-size:0.7rem;opacity:0.6;">(Exact KM)</span>`;
+            document.getElementById('time-val').innerText = durationText;
+            document.getElementById('cost-val').innerHTML = `
+                <div style="text-align:right;">
+                    <div style="font-size:0.7rem;opacity:0.8;margin-bottom:2px;">${distText} × ₹${pricePerKm}/km</div>
+                    <div style="font-size:1.4rem;">₹ ${totalCost.toLocaleString('en-IN')}</div>
+                </div>
+            `;
+            
+            if (origin && destination) {
+                const gMapsLink = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+                document.getElementById('google-maps-route-link').href = gMapsLink;
+            }
+            
+            // Show route instructions if available
+            if (window.lastRouteInstructions) {
+                const instrEl = document.createElement('div');
+                instrEl.style.cssText = "margin-top:1rem; font-size:0.75rem; opacity:0.8; max-height:150px; overflow-y:auto; padding:0.5rem; background:rgba(255,255,255,0.05); border-radius:0.5rem;";
+                instrEl.innerHTML = "<strong>Step-by-step Direction:</strong><br>" + window.lastRouteInstructions.map((step, i) => `${i+1}. ${step}`).join('<br>');
+                document.getElementById('route-details').appendChild(instrEl);
+            }
+            
+            window.showToast(`Best route found! Total distance: ${distText}`);
+        }
+
+        document.getElementById('book-vehicle-btn').onclick = async () => {
+            const origin = document.getElementById('origin-input').value;
+            const destination = document.getElementById('destination-input-map').value;
+            const vehicle = document.getElementById('vehicle-select').value;
+            const costText = document.getElementById('cost-val').innerText;
+            const price = parseInt(costText.replace(/[^\d]/g, ''));
+
+            if (!price) { window.showToast("Please calculate route first", "error"); return; }
+
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            if (!user.id) { window.showToast("Please login to book", "error"); setTimeout(() => location.href = '/login', 1500); return; }
+
+            document.getElementById('book-vehicle-btn').disabled = true;
+            document.getElementById('book-vehicle-btn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+            try {
+                const res = await fetch('/api/v1/admin/bookings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId: user.id, type: 'travel', itemName: `${vehicle} Ride`, details: `From: ${origin} To: ${destination}`, price, city })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.showToast(`🎉 ${vehicle} Booked Successfully!`);
+                    setTimeout(() => location.href = '/dashboard', 2000);
+                }
+            } catch (err) {
+                window.showToast("Booking failed", "error");
+            } finally {
+                document.getElementById('book-vehicle-btn').disabled = false;
+                document.getElementById('book-vehicle-btn').innerHTML = '<i class="fas fa-check-circle"></i> Confirm & Book Vehicle';
+            }
+        };
+
+        async function loadWeather() {
+            try {
+                const res = await fetch(`/api/v1/weather/${city}`);
+                const data = await res.json();
+                if (data.success) {
+                    const info = data.data;
+                    document.getElementById('weather-info').style.display = 'flex';
+                    document.getElementById('weather-city').innerText = city;
+                    document.getElementById('weather-temp').innerText = `${Math.round(info.temp)}°C`;
+                    document.getElementById('weather-desc').innerHTML = `${info.description} ${info.icon ? `<img src="${info.icon}" style="width: 25px; vertical-align: middle;">` : ''}`;
+                }
+            } catch (err) {}
+        }
+
+        async function loadPlaces() {
+            const list = document.getElementById('places-list');
+            try {
+                const res = await fetch(`/api/v1/places/${city}`);
+                const data = await res.json();
+                if (data.success) {
+                    list.innerHTML = '';
+                    data.data.forEach(place => {
+                        const item = document.createElement('div');
+                        item.className = 'place-item glass';
+                        item.innerHTML = `
+                            <div style="display: flex; gap: 1rem; align-items: center; justify-content: space-between;">
+                                <div style="display: flex; gap: 1rem; align-items: center;">
+                                    <img src="${place.image}" style="width: 60px; height: 60px; border-radius: 0.5rem; object-fit: cover;">
+                                    <div>
+                                        <h5 style="margin: 0;">${place.name}</h5>
+                                        <p style="font-size: 0.7rem; opacity: 0.7; margin: 0.2rem 0;">${place.description.substring(0, 50)}...</p>
+                                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                                            <span style="font-size: 0.7rem; color: var(--accent);"><i class="fas fa-star"></i> ${place.rating || 'N/A'}</span>
+                                            <span style="font-size: 0.6rem; opacity:0.6; background:rgba(255,255,255,0.1); padding:2px 6px; border-radius:10px;">${place.category || 'Attraction'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + place.city)}" target="_blank" title="View on Google Maps" style="color: #4285F4; font-size: 1.2rem; padding: 0.5rem; transition: transform 0.2s;" onclick="event.stopPropagation();">
+                                    <i class="fas fa-directions"></i>
+                                </a>
+                            </div>
+                        `;
+                        item.onclick = () => setDest(place.name);
+                        list.appendChild(item);
+                    });
+                }
+            } catch (err) { list.innerHTML = '<p>Error loading places.</p>'; }
+        }
+        
+        async function translateNow() {
+            const text = document.getElementById('trans-input').value;
+            const target = document.getElementById('target-lang').value;
+            const resultEl = document.getElementById('trans-result');
+            if (!text) return;
+
+            resultEl.innerText = "Translating...";
+            try {
+                const res = await fetch('/api/v1/translate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, targetLanguage: target })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    resultEl.innerText = data.translatedText;
+                }
+            } catch (err) {
+                resultEl.innerText = "Error translating.";
+            }
+        }
+
+        const translateBtn = document.getElementById('translate-btn');
+        const langSelect = document.getElementById('lang-select');
+        const translationResult = document.getElementById('translation-result');
+        const translatedText = document.getElementById('translated-text');
+
+        if ('webkitSpeechRecognition' in window) {
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = 'en-US';
+
+            translateBtn.onclick = () => {
+                recognition.start();
+                translateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Listening...';
+            };
+
+            recognition.onresult = async (event) => {
+                const text = event.results[0][0].transcript;
+                const targetLang = langSelect.value.split('-')[0];
+                
+                translateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Translating...';
+                
+                try {
+                    const res = await fetch('/api/v1/translate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ text, targetLanguage: targetLang })
+                    });
+                    const data = await res.json();
+                    
+                    if (data.success) {
+                        translationResult.style.display = 'block';
+                        translatedText.innerText = data.translatedText;
+                        
+                        const utterance = new SpeechSynthesisUtterance(data.translatedText);
+                        utterance.lang = langSelect.value;
+                        window.speechSynthesis.speak(utterance);
+                    }
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    translateBtn.innerHTML = '<i class="fas fa-microphone"></i> Speak & Translate';
+                }
+            };
+        }
+
+        init();
+    </script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

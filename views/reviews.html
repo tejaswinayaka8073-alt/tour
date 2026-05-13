@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reviews & Experiences | AI Smart Trip Planner</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    
+    <nav class="sidebar glass">
+        <a href="/" class="sidebar-link" title="Home"><i class="fas fa-home"></i></a>
+        <a href="/dashboard" class="sidebar-link" title="Dashboard"><i class="fas fa-th-large"></i></a>
+        <a href="/map" class="sidebar-link" title="Map"><i class="fas fa-map-marked-alt"></i></a>
+        <a href="/hotels" class="sidebar-link" title="Hotels"><i class="fas fa-hotel"></i></a>
+        <a href="/guides" class="sidebar-link" title="Guides"><i class="fas fa-user-tie"></i></a>
+        <a href="/budget-planner" class="sidebar-link" title="Budget"><i class="fas fa-wallet"></i></a>
+    </nav>
+
+    <main class="container">
+        <h1 class="animate-fade">⭐ Travelers' Experiences</h1>
+        <p class="animate-fade" style="opacity: 0.7; margin-bottom: 3rem;">Read and share reviews about your favorite destinations.</p>
+
+        <div class="glass animate-fade" style="padding: 2rem; margin-bottom: 3rem;">
+            <h3>Write a Review</h3>
+            <div style="margin-top: 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <input type="text" class="glass" style="padding: 1rem; border: none;" placeholder="Destination Name">
+                <select class="glass" style="padding: 1rem; border: none;">
+                    <option>5 Stars - Excellent</option>
+                    <option>4 Stars - Good</option>
+                    <option>3 Stars - Average</option>
+                </select>
+            </div>
+            <textarea class="glass" style="width: 100%; padding: 1rem; margin-top: 1rem; border: none; height: 100px;" placeholder="Share your experience..."></textarea>
+            <button class="btn btn-primary" style="margin-top: 1rem;" onclick="window.showToast('Review submitted!')">Post Review</button>
+        </div>
+
+        <div class="grid">
+            <div class="card glass animate-fade">
+                <div class="card-body">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem; align-items: center;">
+                        <img src="https://ui-avatars.com/api/?name=Alex+Johnson" style="width: 40px; height: 40px; border-radius: 50%;">
+                        <div>
+                            <h5 style="margin: 0;">Alex Johnson</h5>
+                            <span style="color: var(--accent); font-size: 0.7rem;"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></span>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem;">Bangalore Palace is a must-visit!</p>
+                    <p style="font-size: 0.7rem; opacity: 0.7;">The architecture is stunning and the audio guide is very informative. Spent 3 hours here and loved every bit.</p>
+                </div>
+            </div>
+
+            <div class="card glass animate-fade" style="animation-delay: 0.2s">
+                <div class="card-body">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem; align-items: center;">
+                        <img src="https://ui-avatars.com/api/?name=Sarah+Lee" style="width: 40px; height: 40px; border-radius: 50%;">
+                        <div>
+                            <h5 style="margin: 0;">Sarah Lee</h5>
+                            <span style="color: var(--accent); font-size: 0.7rem;"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star-half-alt"></i></span>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.8rem; font-weight: 600; margin-bottom: 0.5rem;">Beautiful Cubbon Park</p>
+                    <p style="font-size: 0.7rem; opacity: 0.7;">A peaceful escape from the city bustle. Perfect for morning walks. Highly recommend visiting the nearby library too.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | AI Smart Trip Planner</title>
+    <meta name="description" content="Login to access your AI-powered travel plans.">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+        }
+        .auth-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 460px;
+            padding: 3rem;
+            text-align: center;
+            border-radius: 1.5rem;
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+        }
+        .auth-logo { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .auth-card h1 { font-size: 1.8rem; color: #fff; margin-bottom: 0.5rem; }
+        .auth-card > p { color: rgba(255,255,255,0.6); margin-bottom: 2rem; font-size: 0.95rem; }
+        .form-group { text-align: left; margin-bottom: 1.25rem; }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.75);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .input-wrapper { position: relative; }
+        .input-wrapper i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,255,255,0.4);
+            font-size: 0.9rem;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 2.75rem;
+            border-radius: 0.75rem;
+            border: 1.5px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            outline: none;
+            font-size: 0.95rem;
+            transition: all 0.25s;
+            box-sizing: border-box;
+        }
+        .form-group input:focus {
+            border-color: #6366f1;
+            background: rgba(99,102,241,0.12);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+        }
+        .form-group input::placeholder { color: rgba(255,255,255,0.3); }
+        #alert-box {
+            display: none;
+            padding: 0.9rem 1.2rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: left;
+        }
+        #alert-box.error {
+            background: rgba(248,113,113,0.15);
+            border: 1px solid rgba(248,113,113,0.4);
+            color: #fca5a5;
+        }
+        #alert-box.success {
+            background: rgba(52,211,153,0.15);
+            border: 1px solid rgba(52,211,153,0.4);
+            color: #6ee7b7;
+        }
+        #submit-btn {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            margin-top: 0.5rem;
+            transition: all 0.3s;
+        }
+        #submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99,102,241,0.5);
+        }
+        #submit-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+        .auth-footer { margin-top: 2rem; color: rgba(255,255,255,0.5); font-size: 0.9rem; }
+        .auth-footer a { color: #818cf8; font-weight: 600; text-decoration: none; }
+        .auth-footer a:hover { color: #a5b4fc; }
+        .divider {
+            display: flex; align-items: center; gap: 1rem;
+            margin: 1.5rem 0; color: rgba(255,255,255,0.25); font-size: 0.8rem;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.15);
+        }
+        .quick-creds {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;
+        }
+        .quick-creds button {
+            padding: 0.75rem;
+            font-size: 0.8rem;
+            border-radius: 0.6rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .quick-creds button:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .quick-creds button small { display: block; opacity: 0.55; font-size: 0.72rem; margin-top: 2px; }
+        .hint-banner {
+            display: none;
+            background: rgba(99,102,241,0.15);
+            border: 1px solid rgba(99,102,241,0.4);
+            color: #a5b4fc;
+            padding: 0.75rem 1rem;
+            border-radius: 0.6rem;
+            font-size: 0.85rem;
+            margin-bottom: 1.25rem;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card animate-fade">
+            <div class="auth-logo">🌍</div>
+            <h1>Welcome Back</h1>
+            <p>Login to access your personalized AI travel plans.</p>
+
+            <div class="hint-banner" id="hint-banner">
+                <i class="fas fa-shield-alt"></i> &nbsp;<strong>Admin Login:</strong> Use <code>admin@planner.com</code> / <code>admin123</code>
+            </div>
+
+            <div id="alert-box"></div>
+
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="login-email" placeholder="name@example.com" autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                </div>
+                <button type="submit" id="submit-btn">
+                    Sign In &nbsp;<i class="fas fa-sign-in-alt"></i>
+                </button>
+            </form>
+
+            <div class="divider">quick demo login</div>
+            <div class="quick-creds">
+                <button onclick="fillCreds('admin@planner.com','admin123')">
+                    <i class="fas fa-shield-alt"></i> Admin
+                    <small>admin@planner.com</small>
+                </button>
+                <button onclick="fillCreds('user@trip.in','user1234')">
+                    <i class="fas fa-user"></i> Demo User
+                    <small>Register first or use Demo</small>
+                </button>
+            </div>
+
+            <div class="auth-footer">
+                <p style="margin-top:1.5rem;">Don't have an account? <a href="/register">Register</a></p>
+                <a href="/" style="display:block; margin-top:0.75rem; font-size:0.8rem; opacity:0.5; color:rgba(255,255,255,0.5);">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Show admin hint if redirected from register
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('hint') === 'admin') {
+            document.getElementById('hint-banner').style.display = 'block';
+        }
+
+        function showAlert(msg, type = 'error') {
+            const box = document.getElementById('alert-box');
+            box.className = type;
+            box.innerHTML = `<i class="fas fa-${type==='error'?'exclamation-circle':'check-circle'}"></i> &nbsp;${msg}`;
+            box.style.display = 'block';
+        }
+
+        function fillCreds(email, pass) {
+            document.getElementById('login-email').value = email;
+            document.getElementById('login-password').value = pass;
+        }
+
+        document.getElementById('login-form').onsubmit = async (e) => {
+            e.preventDefault();
+            document.getElementById('alert-box').style.display = 'none';
+
+            const email    = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            if (!email || !password) {
+                showAlert('Please enter your email and password.');
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> &nbsp;Signing in...';
+
+            try {
+                const res = await fetch('/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    showAlert(`✅ Welcome back, ${data.user.name.split(' ')[0]}! Redirecting...`, 'success');
+                    setTimeout(() => {
+                        window.location.href = data.user.role === 'admin' ? '/admin' : '/dashboard';
+                    }, 1000);
+                } else {
+                    showAlert(data.error || 'Login failed. Please try again.');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Sign In &nbsp;<i class="fas fa-sign-in-alt"></i>';
+                }
+            } catch (err) {
+                showAlert('Network error. Please check your connection.');
+                btn.disabled = false;
+                btn.innerHTML = 'Sign In &nbsp;<i class="fas fa-sign-in-alt"></i>';
+            }
+        };
+    </script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

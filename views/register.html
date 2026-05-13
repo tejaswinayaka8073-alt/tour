@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | AI Smart Trip Planner</title>
+    <meta name="description" content="Create your account to start planning AI-powered trips.">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+        }
+        .auth-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .auth-card {
+            width: 100%;
+            max-width: 460px;
+            padding: 3rem;
+            text-align: center;
+            border-radius: 1.5rem;
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.15);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+        }
+        .auth-logo {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .auth-card h1 {
+            font-size: 1.8rem;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+        .auth-card p {
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+        .form-group {
+            text-align: left;
+            margin-bottom: 1.25rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.75);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .input-wrapper {
+            position: relative;
+        }
+        .input-wrapper i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,255,255,0.4);
+            font-size: 0.9rem;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 2.75rem;
+            border-radius: 0.75rem;
+            border: 1.5px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            outline: none;
+            font-size: 0.95rem;
+            transition: all 0.25s;
+            box-sizing: border-box;
+        }
+        .form-group input:focus {
+            border-color: #6366f1;
+            background: rgba(99,102,241,0.12);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.2);
+        }
+        .form-group input::placeholder { color: rgba(255,255,255,0.3); }
+        .field-error {
+            display: none;
+            color: #f87171;
+            font-size: 0.78rem;
+            margin-top: 0.35rem;
+            padding-left: 0.25rem;
+        }
+        .field-error.show { display: block; }
+        .form-group.has-error input {
+            border-color: #f87171;
+            background: rgba(248,113,113,0.08);
+        }
+        .form-group.has-success input {
+            border-color: #34d399;
+        }
+        #alert-box {
+            display: none;
+            padding: 0.9rem 1.2rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: left;
+        }
+        #alert-box.error {
+            background: rgba(248,113,113,0.15);
+            border: 1px solid rgba(248,113,113,0.4);
+            color: #fca5a5;
+        }
+        #alert-box.success {
+            background: rgba(52,211,153,0.15);
+            border: 1px solid rgba(52,211,153,0.4);
+            color: #6ee7b7;
+        }
+        #submit-btn {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            border: none;
+            cursor: pointer;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            margin-top: 0.5rem;
+            transition: all 0.3s;
+            letter-spacing: 0.03em;
+        }
+        #submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99,102,241,0.5);
+        }
+        #submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .auth-footer {
+            margin-top: 2rem;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.9rem;
+        }
+        .auth-footer a {
+            color: #818cf8;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .auth-footer a:hover { color: #a5b4fc; }
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            color: rgba(255,255,255,0.25);
+            font-size: 0.8rem;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255,255,255,0.15);
+        }
+        .quick-demo {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .quick-demo button {
+            flex: 1;
+            padding: 0.65rem;
+            font-size: 0.78rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.7);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-demo button:hover {
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card animate-fade">
+            <div class="auth-logo">✈️</div>
+            <h1>Join the Journey</h1>
+            <p>Create your account to start planning your next adventure across India and beyond.</p>
+
+            <div id="alert-box"></div>
+
+            <form id="register-form" novalidate>
+                <div class="form-group" id="group-name">
+                    <label>Full Name</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-user"></i>
+                        <input type="text" id="reg-name" placeholder="e.g. Arjun Sharma" autocomplete="name">
+                    </div>
+                    <span class="field-error" id="err-name">Please enter your full name (at least 2 characters).</span>
+                </div>
+
+                <div class="form-group" id="group-email">
+                    <label>Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-envelope"></i>
+                        <input type="email" id="reg-email" placeholder="name@example.com" autocomplete="email">
+                    </div>
+                    <span class="field-error" id="err-email">Please enter a valid email address.</span>
+                </div>
+
+                <div class="form-group" id="group-password">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="reg-password" placeholder="Minimum 6 characters" autocomplete="new-password">
+                    </div>
+                    <span class="field-error" id="err-password">Password must be at least 6 characters.</span>
+                </div>
+
+                <button type="submit" id="submit-btn">
+                    Create Account &nbsp;<i class="fas fa-user-plus"></i>
+                </button>
+            </form>
+
+            <div class="divider">or try a demo</div>
+            <div class="quick-demo">
+                <button onclick="fillDemo('user')">
+                    <i class="fas fa-user"></i> User Demo
+                </button>
+                <button onclick="fillDemo('admin')" style="border-color:rgba(99,102,241,0.5); color:#a5b4fc;">
+                    <i class="fas fa-shield-alt"></i> Admin Login
+                </button>
+            </div>
+
+            <div class="auth-footer">
+                <p style="margin-top:1.5rem;">Already have an account? <a href="/login">Sign In</a></p>
+                <a href="/" style="display:block; margin-top:0.75rem; font-size:0.8rem; opacity:0.5; color:rgba(255,255,255,0.5);">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Helpers ---
+        function showAlert(msg, type = 'error') {
+            const box = document.getElementById('alert-box');
+            box.className = type;
+            box.innerHTML = `<i class="fas fa-${type === 'error' ? 'exclamation-circle' : 'check-circle'}"></i> &nbsp;${msg}`;
+            box.style.display = 'block';
+        }
+        function hideAlert() {
+            document.getElementById('alert-box').style.display = 'none';
+        }
+        function setFieldError(groupId, errId, show) {
+            const group = document.getElementById(groupId);
+            const err = document.getElementById(errId);
+            if (show) {
+                group.classList.add('has-error');
+                group.classList.remove('has-success');
+                err.classList.add('show');
+            } else {
+                group.classList.remove('has-error');
+                group.classList.add('has-success');
+                err.classList.remove('show');
+            }
+        }
+
+        // --- Live validation ---
+        document.getElementById('reg-name').addEventListener('blur', function() {
+            setFieldError('group-name', 'err-name', this.value.trim().length < 2);
+        });
+        document.getElementById('reg-email').addEventListener('blur', function() {
+            const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.value.trim());
+            setFieldError('group-email', 'err-email', !valid);
+        });
+        document.getElementById('reg-password').addEventListener('blur', function() {
+            setFieldError('group-password', 'err-password', this.value.length < 6);
+        });
+
+        // --- Form submit ---
+        document.getElementById('register-form').onsubmit = async (e) => {
+            e.preventDefault();
+            hideAlert();
+
+            const name     = document.getElementById('reg-name').value.trim();
+            const email    = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+
+            // Client-side validation
+            let hasError = false;
+            if (name.length < 2) { setFieldError('group-name', 'err-name', true); hasError = true; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFieldError('group-email', 'err-email', true); hasError = true; }
+            if (password.length < 6) { setFieldError('group-password', 'err-password', true); hasError = true; }
+            if (hasError) return;
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> &nbsp;Creating account...';
+
+            try {
+                const res = await fetch('/api/v1/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    showAlert('🎉 Account created! Redirecting to dashboard...', 'success');
+                    setTimeout(() => {
+                        window.location.href = '/dashboard';
+                    }, 1200);
+                } else {
+                    showAlert(data.error || 'Registration failed. Please try again.');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Create Account &nbsp;<i class="fas fa-user-plus"></i>';
+                }
+            } catch (err) {
+                showAlert('Network error. Please check your connection and try again.');
+                btn.disabled = false;
+                btn.innerHTML = 'Create Account &nbsp;<i class="fas fa-user-plus"></i>';
+            }
+        };
+
+        // --- Quick demo fill ---
+        function fillDemo(type) {
+            if (type === 'admin') {
+                // Admin already exists — redirect to login with pre-fill hint
+                window.location.href = '/login?hint=admin';
+                return;
+            }
+            const ts = Date.now();
+            document.getElementById('reg-name').value = 'Demo User';
+            document.getElementById('reg-email').value = `demo${ts}@trip.in`;
+            document.getElementById('reg-password').value = 'demo123';
+            // clear errors
+            ['group-name','group-email','group-password'].forEach(g => {
+                document.getElementById(g).classList.remove('has-error');
+            });
+        }
+    </script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

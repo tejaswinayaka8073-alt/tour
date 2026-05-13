@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Budget Analyzer | AI Trip Planner</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+    <style>
+        .bp-hero { background: linear-gradient(135deg,#1e1b4b,#312e81,#1e3a5f); padding: 3rem 2rem; text-align:center; color:#fff; }
+        .bp-hero h1 { font-size:2.2rem; margin-bottom:.5rem; }
+        .bp-hero p { opacity:.7; margin-bottom:2rem; }
+        .input-row { display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; max-width:700px; margin:0 auto; }
+        .bp-input { padding:1rem 1.5rem; border-radius:.75rem; border:2px solid rgba(255,255,255,.2); background:rgba(255,255,255,.1); color:#fff; font-size:1.1rem; outline:none; min-width:200px; }
+        .bp-input::placeholder { color:rgba(255,255,255,.5); }
+        .bp-input:focus { border-color:#818cf8; }
+        .analyze-btn { padding:1rem 2.5rem; border-radius:.75rem; border:none; background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; font-size:1.1rem; font-weight:700; cursor:pointer; transition:all .3s; }
+        .analyze-btn:hover { transform:translateY(-2px); box-shadow:0 8px 25px rgba(99,102,241,.5); }
+        .analyze-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+        .results { padding:2rem; max-width:1100px; margin:0 auto; display:none; }
+        .allocation-bar { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem; }
+        .alloc-card { padding:1.5rem; border-radius:1rem; text-align:center; border-left:4px solid; }
+        .alloc-card.hotel { border-color:#6366f1; background:rgba(99,102,241,.08); }
+        .alloc-card.food  { border-color:#f59e0b; background:rgba(245,158,11,.08); }
+        .alloc-card.travel{ border-color:#10b981; background:rgba(16,185,129,.08); }
+        .alloc-card.misc  { border-color:#ec4899; background:rgba(236,72,153,.08); }
+        .alloc-card h3 { font-size:1.4rem; font-weight:800; margin-bottom:.3rem; }
+        .alloc-card p { font-size:.8rem; opacity:.7; margin:0; }
+        .tier-badge { display:inline-block; padding:.4rem 1.2rem; border-radius:2rem; font-weight:700; font-size:.85rem; margin-bottom:1.5rem; }
+        .tier-budget  { background:rgba(16,185,129,.15); color:#34d399; border:1px solid #34d399; }
+        .tier-mid     { background:rgba(245,158,11,.15); color:#fbbf24; border:1px solid #fbbf24; }
+        .tier-luxury  { background:rgba(99,102,241,.15); color:#818cf8; border:1px solid #818cf8; }
+        .section-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1.5rem; margin-bottom:2.5rem; }
+        .rec-card { border-radius:1rem; overflow:hidden; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); transition:transform .2s; }
+        .rec-card:hover { transform:translateY(-3px); }
+        .rec-card-body { padding:1.2rem; }
+        .rec-card h4 { margin:0 0 .3rem; font-size:1rem; }
+        .rec-card p { font-size:.8rem; opacity:.65; margin:.2rem 0; }
+        .price-tag { display:inline-block; background:rgba(99,102,241,.15); color:#818cf8; border-radius:.4rem; padding:.2rem .7rem; font-weight:700; font-size:.85rem; margin-top:.5rem; }
+        .rating { color:#f59e0b; font-size:.8rem; }
+        .amenity-chip { display:inline-block; background:rgba(255,255,255,.08); border-radius:2rem; padding:.15rem .6rem; font-size:.72rem; margin:.2rem .2rem 0 0; }
+        .no-results { text-align:center; opacity:.5; padding:2rem; }
+        @media(max-width:700px) { .allocation-bar { grid-template-columns:1fr 1fr; } }
+    </style>
+</head>
+<body>
+    <nav class="sidebar glass">
+        <a href="/" class="sidebar-link" title="Home"><i class="fas fa-home"></i></a>
+        <a href="/dashboard" class="sidebar-link" title="Dashboard"><i class="fas fa-th-large"></i></a>
+        <a href="/map" class="sidebar-link" title="Map"><i class="fas fa-map-marked-alt"></i></a>
+        <a href="/hotels" class="sidebar-link" title="Hotels"><i class="fas fa-hotel"></i></a>
+        <a href="/guides" class="sidebar-link" title="Guides"><i class="fas fa-user-tie"></i></a>
+        <a href="/budget-planner" class="sidebar-link active" title="Budget Planner"><i class="fas fa-wallet"></i></a>
+    </nav>
+
+    <div class="bp-hero">
+        <h1>💰 Smart Budget Analyzer</h1>
+        <p>Enter your total trip budget and we'll plan everything — hotels, food, restaurants & more!</p>
+        <div class="input-row">
+            <input class="bp-input" type="number" id="budget-amount" placeholder="₹ Enter total budget" min="500">
+            <input class="bp-input" type="number" id="budget-days" placeholder="Days" min="1" max="30" value="3" style="max-width:100px;">
+            <input class="bp-input" type="number" id="budget-members" placeholder="Members" min="1" max="20" value="1" style="max-width:110px;">
+            <input class="bp-input" type="text" id="budget-city" placeholder="City (e.g. Tumkur)" style="max-width:180px;">
+            <button class="analyze-btn" id="analyze-btn" onclick="analyze()">
+                <i class="fas fa-magic"></i> Analyze
+            </button>
+        </div>
+        <div id="error-msg" style="color:#f87171;margin-top:1rem;display:none;"></div>
+    </div>
+
+    <div class="results" id="results">
+        <div style="text-align:center; margin-bottom:2rem;">
+            <div class="tier-badge" id="tier-badge"></div>
+            <p style="opacity:.7;" id="summary-text"></p>
+        </div>
+
+        <h3 style="margin-bottom:1rem;"><i class="fas fa-chart-pie" style="color:#6366f1;"></i> Budget Breakdown</h3>
+        <div class="allocation-bar">
+            <div class="alloc-card hotel"><h3 id="alloc-hotel"></h3><p>🏨 Hotel / Stay</p><small style="opacity:.5">40% of budget</small></div>
+            <div class="alloc-card food"><h3 id="alloc-food"></h3><p>🍽️ Food & Dining</p><small style="opacity:.5">30% of budget</small></div>
+            <div class="alloc-card travel"><h3 id="alloc-travel"></h3><p>🚗 Travel & Guides</p><small style="opacity:.5">20% of budget</small></div>
+            <div class="alloc-card misc"><h3 id="alloc-misc"></h3><p>🎭 Misc & Entry Fees</p><small style="opacity:.5">10% of budget</small></div>
+        </div>
+
+        <div id="guide-selection-section" style="margin-bottom: 2rem; display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3 style="margin:0;"><i class="fas fa-user-tie" style="color:#ec4899;"></i> 4. Select Your Favourite Guide</h3>
+                <div id="guide-status-badge" style="font-size:0.7rem; background:rgba(236,72,153,0.1); color:#ec4899; padding:4px 10px; border-radius:2rem; border:1px solid #ec4899;">NOT SELECTED</div>
+            </div>
+            
+            <div id="selected-guide-display" class="glass" style="padding:1.2rem; margin-bottom:1.5rem; border:2px solid #ec4899; background:rgba(236,72,153,0.05); display:none; border-radius:1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:1rem;">
+                        <div style="width:50px; height:50px; background:#ec4899; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.5rem;">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div>
+                            <h4 id="sel-guide-name" style="margin:0; font-size:1.2rem;"></h4>
+                            <p id="sel-guide-price" style="margin:2px 0 0; color:#ec4899; font-weight:700;"></p>
+                        </div>
+                    </div>
+                    <button class="btn glass" style="font-size:0.7rem; color:#ec4899;" onclick="document.getElementById('rec-guides').scrollIntoView({behavior:'smooth'})">Change Guide</button>
+                </div>
+            </div>
+            
+            <div class="section-grid" id="rec-guides" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));"></div>
+        </div>
+
+        <div style="text-align:center; margin:4rem 0 2rem;">
+            <button class="btn btn-primary" style="padding:1.2rem 3rem; font-size:1.2rem; border-radius:1rem; background:linear-gradient(135deg,#6366f1,#8b5cf6); box-shadow:0 10px 30px rgba(99,102,241,0.4);" onclick="buildFinalTrip()">
+                <i class="fas fa-rocket"></i> Build My Final Itinerary
+            </button>
+            <p style="margin-top:1rem; opacity:0.6; font-size:0.9rem;">Combine hotels, food, sightseeing and your guide into one master plan!</p>
+        </div>
+
+        <div id="itinerary-section" style="margin-bottom: 3rem;">
+            <h3 style="margin-bottom:1.5rem;"><i class="fas fa-calendar-alt" style="color:#818cf8;"></i> Your Smart Day Itinerary</h3>
+            <div id="itinerary-container" style="display:flex; flex-direction:column; gap:2rem;"></div>
+        </div>
+
+        <div id="map-section" style="margin-bottom: 3rem; display:none;">
+            <h3 style="margin-bottom:1rem;"><i class="fas fa-route" style="color:#6366f1;"></i> Daily Route Visualization</h3>
+            <div class="glass" style="padding:1rem; border-radius:1.5rem; overflow:hidden;">
+                <div id="day-selector-map" style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;"></div>
+                <div id="budget-map" style="width:100%; height:450px; border-radius:1rem; background:#1e1b4b;"></div>
+                <div id="route-summary" class="glass" style="margin-top:1rem; padding:1rem; display:none; background:rgba(99,102,241,0.1);">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <span style="opacity:0.7; font-size:0.8rem;">Total Day Distance:</span>
+                            <strong id="day-dist" style="font-size:1.2rem; margin-left:0.5rem;">0 km</strong>
+                        </div>
+                        <div id="day-time" style="font-size:0.9rem; opacity:0.8;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h3 style="margin-bottom:1rem;"><i class="fas fa-hotel" style="color:#6366f1;"></i> 1. Pick Your Stay (Morning)</h3>
+        <div class="section-grid" id="rec-rooms"></div>
+
+        <h3 style="margin-bottom:1rem;"><i class="fas fa-utensils" style="color:#f59e0b;"></i> 2. Pick Dining (Lunch & Dinner)</h3>
+        <div class="section-grid" id="rec-restaurants"></div>
+
+        <h3 style="margin-bottom:1rem;"><i class="fas fa-map-marker-alt" style="color:#10b981;"></i> 3. Pick Sightseeing Places</h3>
+        <div class="section-grid" id="rec-places"></div>
+    </div>
+
+    <script>
+        const fmt = n => '₹' + Number(n).toLocaleString('en-IN');
+        let currentAnalysis = null;
+        let userItinerary = []; // Array of day objects { day, morning, lunch, afternoon, dinner }
+        let budgetMap, routingControl;
+        let selectedGuide = null;
+
+    async function analyze() {
+        const amount  = document.getElementById('budget-amount').value;
+        const days    = parseInt(document.getElementById('budget-days').value) || 3;
+        const members = parseInt(document.getElementById('budget-members').value) || 1;
+        const city    = document.getElementById('budget-city').value.trim();
+        const errEl   = document.getElementById('error-msg');
+        const btn     = document.getElementById('analyze-btn');
+
+        errEl.style.display = 'none';
+        if (!amount || parseFloat(amount) < 500) {
+            errEl.textContent = '⚠️ Please enter a valid budget (minimum ₹500)';
+            errEl.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+        try {
+            const res  = await fetch('/api/v1/admin/budget-analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: parseFloat(amount), days, city, members })
+            });
+            const data = await res.json();
+            if (!data.success) { errEl.textContent = data.error; errEl.style.display='block'; return; }
+            currentAnalysis = data.analysis;
+            initUserItinerary(data.analysis.days);
+            renderResults(data.analysis);
+            initMap();
+        } catch(e) {
+            errEl.textContent = 'Network error. Make sure server is running.';
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-magic"></i> Analyze';
+        }
+    }
+
+    function initUserItinerary(days) {
+        userItinerary = [];
+        for (let i = 1; i <= days; i++) {
+            userItinerary.push({ day: i, morning: null, lunch: null, afternoon: null, dinner: null });
+        }
+    }
+
+    function renderResults(a) {
+        document.getElementById('results').style.display = 'block';
+        document.getElementById('guide-selection-section').style.display = 'block';
+        document.getElementById('map-section').style.display = 'block';
+        document.getElementById('results').scrollIntoView({ behavior:'smooth' });
+
+        const tierMap = { budget:'🟢 Budget Trip', mid:'🟡 Mid-Range Trip', luxury:'🔵 Luxury Trip' };
+        const tierClass = { budget:'tier-budget', mid:'tier-mid', luxury:'tier-luxury' };
+        const badge = document.getElementById('tier-badge');
+        badge.textContent = tierMap[a.tier];
+        badge.className = 'tier-badge ' + tierClass[a.tier];
+        document.getElementById('summary-text').textContent =
+            `Total ₹${Number(a.totalBudget).toLocaleString('en-IN')} for ${a.days} day(s)${a.city?' in '+a.city:''} (₹${Number(a.perDaySpend).toLocaleString('en-IN')} / day)`;
+
+        document.getElementById('alloc-hotel').textContent  = fmt(a.allocation.hotel);
+        document.getElementById('alloc-food').textContent   = fmt(a.allocation.food);
+        document.getElementById('alloc-travel').textContent = fmt(a.allocation.travel);
+        document.getElementById('alloc-misc').textContent   = fmt(a.allocation.misc);
+
+        renderItinerary();
+        renderRecommendations(a);
+    }
+
+    function renderItinerary() {
+        const itinEl = document.getElementById('itinerary-container');
+        itinEl.innerHTML = '';
+        userItinerary.forEach(day => {
+            itinEl.innerHTML += `
+                <div class="glass" style="padding:1.5rem; border-left:5px solid #818cf8;">
+                    <h4 style="color:#818cf8; font-size:1.2rem; margin-bottom:1.5rem;">📅 Day ${day.day}</h4>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem;">
+                        <div class="glass slot ${day.morning?'active':''}" style="padding:1rem; text-align:center;">
+                            <label style="font-size:0.7rem; opacity:0.6;">Morning</label>
+                            <div style="font-weight:600;">${day.morning ? day.morning.name : 'Pick a Hotel'}</div>
+                        </div>
+                        <div class="glass slot ${day.lunch?'active':''}" style="padding:1rem; text-align:center;">
+                            <label style="font-size:0.7rem; opacity:0.6;">Lunch</label>
+                            <div style="font-weight:600;">${day.lunch ? day.lunch.name : 'Pick a Resto'}</div>
+                        </div>
+                        <div class="glass slot ${day.afternoon?'active':''}" style="padding:1rem; text-align:center;">
+                            <label style="font-size:0.7rem; opacity:0.6;">Afternoon</label>
+                            <div style="font-weight:600;">${day.afternoon ? day.afternoon.name : 'Pick a Place'}</div>
+                        </div>
+                        <div class="glass slot ${day.dinner?'active':''}" style="padding:1rem; text-align:center;">
+                            <label style="font-size:0.7rem; opacity:0.6;">Dinner</label>
+                            <div style="font-weight:600;">${day.dinner ? day.dinner.name : 'Pick a Resto'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        const daySelector = document.getElementById('day-selector-map');
+        daySelector.innerHTML = '';
+        userItinerary.forEach(day => {
+            daySelector.innerHTML += `<button class="btn glass" style="padding:0.5rem 1rem; font-size:0.8rem; margin-right:5px;" onclick="showDayOnMap(${day.day})">Day ${day.day}</button>`;
+        });
+    }
+
+    function renderRecommendations(a) {
+        const roomsEl = document.getElementById('rec-rooms');
+        roomsEl.innerHTML = '';
+        a.recommendations.rooms.forEach(r => {
+            roomsEl.innerHTML += `<div class="rec-card glass"><div class="rec-card-body"><h4>🏨 ${r.hotelName}</h4><p>${r.city}</p><div class="price-tag">${fmt(r.pricePerNight)}</div><button class="btn btn-primary" style="width:100%;margin-top:1rem;font-size:0.7rem;" onclick="selectItem('morning', '${r.hotelName}', '${r.city}')">Select</button></div></div>`;
+        });
+        const restEl = document.getElementById('rec-restaurants');
+        restEl.innerHTML = '';
+        a.recommendations.restaurants.forEach(r => {
+            restEl.innerHTML += `<div class="rec-card glass"><div class="rec-card-body"><h4>🍽️ ${r.name}</h4><p>${r.cuisine}</p><div style="display:flex;gap:5px;margin-top:1rem;"><button class="btn glass" style="flex:1;font-size:0.7rem;" onclick="selectItem('lunch', '${r.name}', '${r.city}')">Lunch</button><button class="btn glass" style="flex:1;font-size:0.7rem;" onclick="selectItem('dinner', '${r.name}', '${r.city}')">Dinner</button></div></div></div>`;
+        });
+        const placesEl = document.getElementById('rec-places');
+        placesEl.innerHTML = '';
+        a.recommendations.places.forEach(p => {
+            const imgUrl = p.image || 'https://images.unsplash.com/photo-1524492707947-2f85a1b39213?w=500&q=80';
+            placesEl.innerHTML += `<div class="rec-card glass"><img src="${imgUrl}" onerror="this.src='https://images.unsplash.com/photo-1524492707947-2f85a1b39213?w=500&q=80'" style="width:100%;height:80px;object-fit:cover;"><div class="rec-card-body"><h4>📍 ${p.name}</h4><button class="btn btn-primary" style="width:100%;margin-top:0.5rem;font-size:0.7rem;" onclick="selectItem('afternoon', '${p.name}', '${p.city}')">Select</button></div></div>`;
+        });
+
+        // Highlight most favourable guide
+        const guidesEl = document.getElementById('rec-guides');
+        guidesEl.innerHTML = '';
+        if (a.recommendations.guides.length) {
+            const sortedGuides = [...a.recommendations.guides].sort((a, b) => a.pricePerDay - b.pricePerDay);
+            a.recommendations.guides.forEach(g => {
+                const isBestValue = g === sortedGuides[0];
+                guidesEl.innerHTML += `
+                    <div class="rec-card glass" style="border:${isBestValue?'2px solid #ec4899':''}; transition:all 0.3s; position:relative; overflow:hidden;">
+                        ${isBestValue ? '<div style="background:#ec4899; color:#fff; font-size:0.65rem; text-align:center; padding:6px; font-weight:bold; letter-spacing:1px; text-transform:uppercase;">🔥 Best Price Guarantee</div>' : ''}
+                        <div class="rec-card-body" style="padding:1.5rem;">
+                            <h3 style="margin:0 0 0.5rem; font-size:1.3rem;">👤 ${g.name}</h3>
+                            <div style="font-size:1.1rem; color:#ec4899; font-weight:800; margin-bottom:1rem;">
+                                <i class="fas fa-tag"></i> ₹${g.pricePerDay.toLocaleString('en-IN')} <span style="font-size:0.7rem; opacity:0.7; font-weight:400;">/ per day</span>
+                            </div>
+                            <div style="font-size:0.85rem; opacity:0.8; margin-bottom:1.2rem;">
+                                <i class="fas fa-map-marker-alt"></i> ${g.city}<br>
+                                <i class="fas fa-star" style="color:#f59e0b;"></i> ${g.rating} Expert Rating
+                            </div>
+                            <button class="btn btn-primary" style="width:100%; padding:0.8rem; font-weight:700; border-radius:0.6rem; background:linear-gradient(135deg,#ec4899,#db2777); border:none;" 
+                                onclick="selectGuide('${g.name}', '${g.city}', ${g.pricePerDay})">
+                                <i class="fas fa-check-circle"></i> SELECT GUIDE
+                            </button>
+                        </div>
+                    </div>`;
+            });
+        }
+    }
+
+    function selectItem(slot, name, city) {
+        const day = prompt(`Which Day? (1 to ${userItinerary.length})`, "1");
+        const idx = parseInt(day) - 1;
+        if (userItinerary[idx]) {
+            userItinerary[idx][slot] = { name, city };
+            renderItinerary();
+            showDayOnMap(idx + 1);
+        }
+    }
+
+    function selectGuide(name, city, price) {
+        selectedGuide = { name, city, price };
+        document.getElementById('selected-guide-display').style.display = 'block';
+        document.getElementById('guide-status-badge').textContent = 'GUIDE SELECTED';
+        document.getElementById('guide-status-badge').style.background = '#ec4899';
+        document.getElementById('guide-status-badge').style.color = '#fff';
+        
+        document.getElementById('sel-guide-name').textContent = name;
+        document.getElementById('sel-guide-price').textContent = `Favourable Selection: ${fmt(price)} / day`;
+        
+        document.getElementById('selected-guide-display').scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+
+    function buildFinalTrip() {
+        if (!selectedGuide) {
+            alert('Please select a guide before building the final itinerary!');
+            document.getElementById('guide-selection-section').scrollIntoView({behavior:'smooth'});
+            return;
+        }
+        
+        // Final Itinerary logic
+        const tripSummary = `
+            🚀 YOUR FINAL TRIP PLAN
+            ------------------------
+            📍 Destination: ${currentAnalysis.city || 'Custom'}
+            👥 Members: ${document.getElementById('budget-members').value}
+            📅 Duration: ${currentAnalysis.days} Days
+            👤 Selected Guide: ${selectedGuide.name} (${fmt(selectedGuide.price)})
+            💰 Total Budget Used: ${fmt(currentAnalysis.totalBudget)}
+            
+            Your itinerary is ready in the slots above!
+        `;
+        alert(tripSummary);
+        window.showToast('Trip build successful! Your plan is saved.');
+    }
+
+    function initMap() {
+        if (budgetMap) return;
+        budgetMap = L.map('budget-map').setView([12.9716, 77.5946], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(budgetMap);
+    }
+
+    async function showDayOnMap(dayNum) {
+        const day = userItinerary[dayNum - 1];
+        if (!day) return;
+        const points = [day.morning, day.lunch, day.afternoon, day.dinner].filter(p => p !== null);
+        if (points.length < 2) return;
+        if (routingControl) budgetMap.removeControl(routingControl);
+        const coords = await Promise.all(points.map(p => geocode(p.name + ", " + p.city)));
+        const valid = coords.filter(c => c !== null);
+        if (valid.length < 2) return;
+        routingControl = L.Routing.control({
+            waypoints: valid.map(c => L.latLng(c.lat, c.lng)),
+            lineOptions: { styles: [{ color: '#6366f1', opacity: 0.8, weight: 6 }] },
+            show: false, addWaypoints: false, draggableWaypoints: false
+        }).addTo(budgetMap);
+        routingControl.on('routesfound', function(e) {
+            const s = e.routes[0].summary;
+            document.getElementById('route-summary').style.display = 'block';
+            document.getElementById('day-dist').textContent = (s.totalDistance / 1000).toFixed(1) + " km";
+            document.getElementById('day-time').textContent = `~${Math.round(s.totalTime/60)} mins travel`;
+        });
+    }
+
+    async function geocode(address) {
+        const knownCoords = {
+            'bangalore': { lat: 12.9716, lng: 77.5946 },
+            'benglore': { lat: 12.9716, lng: 77.5946 },
+            'tumkur': { lat: 13.3392, lng: 77.1140 },
+            'vidhana soudha': { lat: 12.9796, lng: 77.5906 },
+            'lalbagh': { lat: 12.9507, lng: 77.5848 },
+            'dd hills': { lat: 13.3761, lng: 77.2131 },
+            'mandaragiri': { lat: 13.2505, lng: 77.1691 },
+            'siddaganga': { lat: 13.3183, lng: 77.1264 }
+        };
+
+        const lowAddress = address.toLowerCase().trim();
+        for (const key in knownCoords) {
+            if (lowAddress.includes(key)) return knownCoords[key];
+        }
+
+        try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`);
+            const data = await res.json();
+            if (data && data.length > 0) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+        } catch (e) { }
+        return null;
+    }
+
+    async function bookItem(type, itemName, price, city) {
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        if (!user.id) { location.href='/login'; return; }
+        
+        try {
+            const res = await fetch('/api/v1/admin/bookings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: user.id, type, itemName, price, city, details: `${type} booking` })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('🎉 Booking Confirmed! View in Dashboard.');
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    document.addEventListener('keydown', e => { if(e.key==='Enter') analyze(); });
+    </script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

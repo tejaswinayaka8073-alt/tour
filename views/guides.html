@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tourist Guides | AI Smart Trip Planner</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    
+    <nav class="sidebar glass">
+        <a href="/" class="sidebar-link" title="Home"><i class="fas fa-home"></i></a>
+        <a href="/dashboard" class="sidebar-link" title="Dashboard"><i class="fas fa-th-large"></i></a>
+        <a href="/map" class="sidebar-link" title="Map"><i class="fas fa-map-marked-alt"></i></a>
+        <a href="/hotels" class="sidebar-link" title="Hotels"><i class="fas fa-hotel"></i></a>
+        <a href="/guides" class="sidebar-link active" title="Guides"><i class="fas fa-user-tie"></i></a>
+        <a href="/budget-planner" class="sidebar-link" title="Budget"><i class="fas fa-wallet"></i></a>
+    </nav>
+
+    <main class="container">
+        <h1 class="animate-fade">🧑‍💼 Expert Tourist Guides</h1>
+        <p class="animate-fade" style="opacity: 0.7; margin-bottom: 3rem;">Connect with local experts who speak your language.</p>
+
+        <div class="grid" id="guides-grid">
+            <p style="opacity: 0.5; grid-column: 1/-1; text-align: center;">Finding expert guides...</p>
+        </div>
+    </main>
+
+    <script>
+        async function loadGuides() {
+            const grid = document.getElementById('guides-grid');
+            try {
+                const res = await fetch('/api/v1/admin/guides');
+                const data = await res.json();
+                if (data.success) {
+                    grid.innerHTML = '';
+                    data.data.forEach((guide, i) => {
+                        grid.innerHTML += `
+                            <div class="card glass animate-fade" style="animation-delay: ${i * 0.1}s">
+                                <div class="card-body" style="text-align: center;">
+                                    <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(guide.name)}&background=${i % 2 === 0 ? '4f46e5' : '06b6d4'}&color=fff" style="width: 100px; height: 100px; border-radius: 50%; margin-bottom: 1rem;">
+                                    <h3 class="card-title">${guide.name}</h3>
+                                    <p style="font-size: 0.8rem; color: var(--primary); font-weight: 600; margin-bottom: 0.5rem;">${guide.languages.join(', ')}</p>
+                                    <p style="font-size: 0.7rem; opacity: 0.6; margin-bottom: 0.5rem;">Expert Guide in <b>${guide.city}</b></p>
+                                    
+                                    <div style="display: flex; justify-content: space-around; margin-bottom: 1.5rem;">
+                                        <div>
+                                            <h4 style="margin: 0;">₹${guide.pricePerDay.toLocaleString('en-IN')}</h4>
+                                            <p style="font-size: 0.6rem; opacity: 0.6;">Per Day</p>
+                                        </div>
+                                        <div>
+                                            <h4 style="margin: 0;">${guide.rating || '4.8'}</h4>
+                                            <p style="font-size: 0.6rem; opacity: 0.6;">Rating</p>
+                                        </div>
+                                    </div>
+
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <button class="btn btn-primary" style="flex: 1; padding: 0.75rem;" onclick="window.showToast('Booking ${guide.name}...')">Book</button>
+                                        <button class="btn glass" style="flex: 1; padding: 0.75rem; color: #25D366;"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            } catch (err) {
+                grid.innerHTML = '<p>Error loading guides. Please try again.</p>';
+            }
+        }
+        window.addEventListener('DOMContentLoaded', loadGuides);
+    </script>
+    </main>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
